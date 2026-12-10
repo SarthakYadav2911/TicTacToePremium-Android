@@ -1,6 +1,7 @@
 
 package com.sarthak.tictactoepremium;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -11,6 +12,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.sarthak.tictactoepremium.screens.GameActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -44,11 +47,11 @@ public class MainActivity extends AppCompatActivity {
         Button btnAI = findViewById(R.id.btnAI);
         Button btnOnline = findViewById(R.id.btnOnline);
 
-        btnOffline.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "Offline mode selected!",
-                        Toast.LENGTH_SHORT).show()
-        );
+        // Open offline TicTacToe game
+        btnOffline.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, GameActivity.class);
+            startActivity(intent);
+        });
 
         btnAI.setOnClickListener(v ->
                 Toast.makeText(this,
