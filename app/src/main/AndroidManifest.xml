@@ -16,6 +16,9 @@
         <activity
             android:name=".screens.GameActivity"
             android:exported="false" />
+        <activity
+            android:name=".screens.AISetupActivity"
+            android:exported="false" />
 
         <!-- Main Home Screen -->
         <activity

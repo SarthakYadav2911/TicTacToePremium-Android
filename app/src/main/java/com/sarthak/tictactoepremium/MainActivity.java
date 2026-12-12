@@ -14,6 +14,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.sarthak.tictactoepremium.screens.GameActivity;
+import com.sarthak.tictactoepremium.screens.AISetupActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -53,12 +54,13 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        btnAI.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "AI mode selected!",
-                        Toast.LENGTH_SHORT).show()
-        );
+        // Open AI difficulty selection screen
+        btnAI.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AISetupActivity.class);
+            startActivity(intent);
+        });
 
+        // Online multiplayer
         btnOnline.setOnClickListener(v ->
                 Toast.makeText(this,
                         "Online multiplayer coming soon!",
