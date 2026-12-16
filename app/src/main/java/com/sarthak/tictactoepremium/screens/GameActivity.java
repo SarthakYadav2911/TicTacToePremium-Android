@@ -3,12 +3,17 @@ package com.sarthak.tictactoepremium.screens;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.sarthak.tictactoepremium.R;
+
+import java.util.ArrayList;
+import java.util.Random;
 
 public class GameActivity extends AppCompatActivity {
 
@@ -19,8 +24,14 @@ public class GameActivity extends AppCompatActivity {
 
     private boolean xTurn = true;
     private boolean gameOver = false;
+    private boolean isAIThinking = false;
 
-    // All 8 possible winning combinations
+    private String gameMode;
+    private String aiDifficulty;
+
+    private Handler handler = new Handler(Looper.getMainLooper());
+    private Random random = new Random();
+
     private final int[][] winningCombinations = {
             {0, 1, 2},
             {3, 4, 5},
@@ -35,12 +46,21 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_game);
 
         tvTurn = findViewById(R.id.tvTurn);
 
-        // Connect all 9 buttons
+        gameMode = getIntent().getStringExtra("GAME_MODE");
+        aiDifficulty = getIntent().getStringExtra("AI_DIFFICULTY");
+
+        if (gameMode == null) {
+            gameMode = "OFFLINE";
+        }
+
+        if (aiDifficulty == null) {
+            aiDifficulty = "EASY";
+        }
+
         cells[0] = findViewById(R.id.cell0);
         cells[1] = findViewById(R.id.cell1);
         cells[2] = findViewById(R.id.cell2);
@@ -51,71 +71,265 @@ public class GameActivity extends AppCompatActivity {
         cells[7] = findViewById(R.id.cell7);
         cells[8] = findViewById(R.id.cell8);
 
-        // Handle cell clicks
         for (int i = 0; i < 9; i++) {
-
             final int position = i;
-
             cells[i].setOnClickListener(v -> makeMove(position));
         }
 
-        // Restart button
         Button btnRestart = findViewById(R.id.btnRestart);
-
         btnRestart.setOnClickListener(v -> restartGame());
+
+        updateTurnText();
     }
 
-    // Handle a player's move
     private void makeMove(int position) {
 
-        // Ignore invalid moves
-        if (gameOver || board[position] != '\0') {
+        if (gameOver || isAIThinking || board[position] != '\0') {
+            return;
+        }
+
+        // In AI mode, the human always plays X.
+        if (gameMode.equals("AI") && !xTurn) {
             return;
         }
 
         char currentPlayer = xTurn ? 'X' : 'O';
 
-        board[position] = currentPlayer;
+        placeMove(position, currentPlayer);
 
-        cells[position].setText(String.valueOf(currentPlayer));
+        if (checkWinner()) {
+            finishGame(currentPlayer);
+            return;
+        }
 
-        // Different colors for X and O
-        if (currentPlayer == 'X') {
+        if (checkDraw()) {
+            finishDraw();
+            return;
+        }
+
+        xTurn = !xTurn;
+
+        if (gameMode.equals("AI")) {
+            startAIMove();
+        } else {
+            updateTurnText();
+        }
+    }
+
+    private void placeMove(int position, char player) {
+
+        board[position] = player;
+
+        cells[position].setText(String.valueOf(player));
+
+        if (player == 'X') {
             cells[position].setTextColor(Color.parseColor("#A78BFA"));
         } else {
             cells[position].setTextColor(Color.parseColor("#38BDF8"));
         }
+    }
 
-        // Check winner
-        if (checkWinner()) {
+    private void startAIMove() {
 
-            tvTurn.setText("PLAYER " + currentPlayer + " WINS!");
+        isAIThinking = true;
 
-            gameOver = true;
-            return;
+        tvTurn.setText("AI IS THINKING...");
+
+        // Prevent the player from tapping during the AI turn.
+        for (Button cell : cells) {
+            cell.setEnabled(false);
         }
 
-        // Check draw
+        handler.postDelayed(() -> {
+
+            if (gameOver || isFinishing()) {
+                return;
+            }
+
+            int aiPosition;
+
+            switch (aiDifficulty) {
+
+                case "HARD":
+                    aiPosition = findBestMove();
+                    break;
+
+                case "MEDIUM":
+                    aiPosition = findMediumMove();
+                    break;
+
+                default:
+                    aiPosition = findRandomMove();
+                    break;
+            }
+
+            if (aiPosition != -1) {
+                placeMove(aiPosition, 'O');
+            }
+
+            isAIThinking = false;
+
+            if (checkWinner()) {
+                finishGame('O');
+                return;
+            }
+
+            if (checkDraw()) {
+                finishDraw();
+                return;
+            }
+
+            xTurn = true;
+
+            updateTurnText();
+            enableEmptyCells();
+
+        }, 500);
+    }
+
+    // EASY: Choose any available cell randomly.
+    private int findRandomMove() {
+
+        ArrayList<Integer> availableMoves = new ArrayList<>();
+
+        for (int i = 0; i < 9; i++) {
+            if (board[i] == '\0') {
+                availableMoves.add(i);
+            }
+        }
+
+        if (availableMoves.isEmpty()) {
+            return -1;
+        }
+
+        return availableMoves.get(
+                random.nextInt(availableMoves.size())
+        );
+    }
+
+    // MEDIUM: Win if possible, block the player, otherwise play randomly.
+    private int findMediumMove() {
+
+        int winningMove = findWinningMove('O');
+
+        if (winningMove != -1) {
+            return winningMove;
+        }
+
+        int blockingMove = findWinningMove('X');
+
+        if (blockingMove != -1) {
+            return blockingMove;
+        }
+
+        return findRandomMove();
+    }
+
+    // Find a move that completes a winning combination.
+    private int findWinningMove(char player) {
+
+        for (int i = 0; i < 9; i++) {
+
+            if (board[i] == '\0') {
+
+                board[i] = player;
+
+                boolean wins = checkWinner();
+
+                board[i] = '\0';
+
+                if (wins) {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    // HARD: Find the best move using Minimax.
+    private int findBestMove() {
+
+        int bestScore = Integer.MIN_VALUE;
+        int bestMove = -1;
+
+        for (int i = 0; i < 9; i++) {
+
+            if (board[i] == '\0') {
+
+                board[i] = 'O';
+
+                int score = minimax(false);
+
+                board[i] = '\0';
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = i;
+                }
+            }
+        }
+
+        return bestMove;
+    }
+
+    private int minimax(boolean maximizing) {
+
+        if (hasWinner('O')) {
+            return 10;
+        }
+
+        if (hasWinner('X')) {
+            return -10;
+        }
+
         if (checkDraw()) {
-
-            tvTurn.setText("IT'S A DRAW!");
-
-            gameOver = true;
-            return;
+            return 0;
         }
 
-        // Switch player
-        xTurn = !xTurn;
+        if (maximizing) {
 
-        if (xTurn) {
-            tvTurn.setText("PLAYER X'S TURN");
+            int bestScore = Integer.MIN_VALUE;
+
+            for (int i = 0; i < 9; i++) {
+
+                if (board[i] == '\0') {
+
+                    board[i] = 'O';
+
+                    int score = minimax(false);
+
+                    board[i] = '\0';
+
+                    bestScore = Math.max(bestScore, score);
+                }
+            }
+
+            return bestScore;
+
         } else {
-            tvTurn.setText("PLAYER O'S TURN");
+
+            int bestScore = Integer.MAX_VALUE;
+
+            for (int i = 0; i < 9; i++) {
+
+                if (board[i] == '\0') {
+
+                    board[i] = 'X';
+
+                    int score = minimax(true);
+
+                    board[i] = '\0';
+
+                    bestScore = Math.min(bestScore, score);
+                }
+            }
+
+            return bestScore;
         }
     }
 
-    // Check all winning combinations
-    private boolean checkWinner() {
+    private boolean hasWinner(char player) {
 
         for (int[] combination : winningCombinations) {
 
@@ -123,9 +337,9 @@ public class GameActivity extends AppCompatActivity {
             int b = combination[1];
             int c = combination[2];
 
-            if (board[a] != '\0' &&
-                    board[a] == board[b] &&
-                    board[b] == board[c]) {
+            if (board[a] == player &&
+                    board[b] == player &&
+                    board[c] == player) {
 
                 return true;
             }
@@ -134,7 +348,11 @@ public class GameActivity extends AppCompatActivity {
         return false;
     }
 
-    // Check whether the board is full
+    private boolean checkWinner() {
+
+        return hasWinner('X') || hasWinner('O');
+    }
+
     private boolean checkDraw() {
 
         for (int i = 0; i < 9; i++) {
@@ -147,20 +365,84 @@ public class GameActivity extends AppCompatActivity {
         return true;
     }
 
-    // Restart the game
+    private void finishGame(char winner) {
+
+        gameOver = true;
+        isAIThinking = false;
+
+        if (gameMode.equals("AI")) {
+
+            if (winner == 'X') {
+                tvTurn.setText("YOU WIN!");
+            } else {
+                tvTurn.setText("AI WINS!");
+            }
+
+        } else {
+            tvTurn.setText("PLAYER " + winner + " WINS!");
+        }
+
+        disableAllCells();
+    }
+
+    private void finishDraw() {
+
+        gameOver = true;
+        isAIThinking = false;
+
+        tvTurn.setText("IT'S A DRAW!");
+
+        disableAllCells();
+    }
+
+    private void updateTurnText() {
+
+        if (gameMode.equals("AI")) {
+            tvTurn.setText("YOUR TURN (X)");
+        } else {
+            tvTurn.setText(
+                    xTurn ? "PLAYER X'S TURN" : "PLAYER O'S TURN"
+            );
+        }
+    }
+
+    private void enableEmptyCells() {
+
+        for (int i = 0; i < 9; i++) {
+            cells[i].setEnabled(board[i] == '\0');
+        }
+    }
+
+    private void disableAllCells() {
+
+        for (Button cell : cells) {
+            cell.setEnabled(false);
+        }
+    }
+
     private void restartGame() {
+
+        handler.removeCallbacksAndMessages(null);
 
         board = new char[9];
 
         xTurn = true;
         gameOver = false;
+        isAIThinking = false;
 
         for (int i = 0; i < 9; i++) {
 
             cells[i].setText("");
             cells[i].setEnabled(true);
+            cells[i].setTextColor(Color.WHITE);
         }
 
-        tvTurn.setText("PLAYER X'S TURN");
+        updateTurnText();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 }
