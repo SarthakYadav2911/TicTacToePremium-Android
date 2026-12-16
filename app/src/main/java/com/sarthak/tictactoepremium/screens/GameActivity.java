@@ -25,12 +25,13 @@ public class GameActivity extends AppCompatActivity {
     private boolean xTurn = true;
     private boolean gameOver = false;
     private boolean isAIThinking = false;
+    private boolean resultRecorded = false;
 
     private String gameMode;
     private String aiDifficulty;
 
-    private Handler handler = new Handler(Looper.getMainLooper());
-    private Random random = new Random();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Random random = new Random();
 
     private final int[][] winningCombinations = {
             {0, 1, 2},
@@ -88,7 +89,6 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
-        // In AI mode, the human always plays X.
         if (gameMode.equals("AI") && !xTurn) {
             return;
         }
@@ -132,10 +132,8 @@ public class GameActivity extends AppCompatActivity {
     private void startAIMove() {
 
         isAIThinking = true;
-
         tvTurn.setText("AI IS THINKING...");
 
-        // Prevent the player from tapping during the AI turn.
         for (Button cell : cells) {
             cell.setEnabled(false);
         }
@@ -149,7 +147,6 @@ public class GameActivity extends AppCompatActivity {
             int aiPosition;
 
             switch (aiDifficulty) {
-
                 case "HARD":
                     aiPosition = findBestMove();
                     break;
@@ -187,7 +184,7 @@ public class GameActivity extends AppCompatActivity {
         }, 500);
     }
 
-    // EASY: Choose any available cell randomly.
+    // EASY: Random move.
     private int findRandomMove() {
 
         ArrayList<Integer> availableMoves = new ArrayList<>();
@@ -207,7 +204,7 @@ public class GameActivity extends AppCompatActivity {
         );
     }
 
-    // MEDIUM: Win if possible, block the player, otherwise play randomly.
+    // MEDIUM: Win, block or play randomly.
     private int findMediumMove() {
 
         int winningMove = findWinningMove('O');
@@ -225,7 +222,6 @@ public class GameActivity extends AppCompatActivity {
         return findRandomMove();
     }
 
-    // Find a move that completes a winning combination.
     private int findWinningMove(char player) {
 
         for (int i = 0; i < 9; i++) {
@@ -234,7 +230,7 @@ public class GameActivity extends AppCompatActivity {
 
                 board[i] = player;
 
-                boolean wins = checkWinner();
+                boolean wins = hasWinner(player);
 
                 board[i] = '\0';
 
@@ -247,7 +243,7 @@ public class GameActivity extends AppCompatActivity {
         return -1;
     }
 
-    // HARD: Find the best move using Minimax.
+    // HARD: Minimax algorithm.
     private int findBestMove() {
 
         int bestScore = Integer.MIN_VALUE;
@@ -340,7 +336,6 @@ public class GameActivity extends AppCompatActivity {
             if (board[a] == player &&
                     board[b] == player &&
                     board[c] == player) {
-
                 return true;
             }
         }
@@ -349,14 +344,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private boolean checkWinner() {
-
         return hasWinner('X') || hasWinner('O');
     }
 
     private boolean checkDraw() {
 
         for (int i = 0; i < 9; i++) {
-
             if (board[i] == '\0') {
                 return false;
             }
@@ -365,10 +358,39 @@ public class GameActivity extends AppCompatActivity {
         return true;
     }
 
+    // Save combined and mode-specific statistics.
+    private void recordGameResult(String result) {
+
+        if (resultRecorded) {
+            return;
+        }
+
+        resultRecorded = true;
+
+        android.content.SharedPreferences preferences =
+                getSharedPreferences("game_stats", MODE_PRIVATE);
+
+        String modePrefix = gameMode.equals("AI") ? "ai_" : "offline_";
+
+        int total = preferences.getInt(result, 0);
+        int modeTotal = preferences.getInt(modePrefix + result, 0);
+
+        preferences.edit()
+                .putInt(result, total + 1)
+                .putInt(modePrefix + result, modeTotal + 1)
+                .apply();
+    }
+
     private void finishGame(char winner) {
 
         gameOver = true;
         isAIThinking = false;
+
+        if (winner == 'X') {
+            recordGameResult("wins");
+        } else {
+            recordGameResult("losses");
+        }
 
         if (gameMode.equals("AI")) {
 
@@ -389,6 +411,8 @@ public class GameActivity extends AppCompatActivity {
 
         gameOver = true;
         isAIThinking = false;
+
+        recordGameResult("draws");
 
         tvTurn.setText("IT'S A DRAW!");
 
@@ -429,9 +453,9 @@ public class GameActivity extends AppCompatActivity {
         xTurn = true;
         gameOver = false;
         isAIThinking = false;
+        resultRecorded = false;
 
         for (int i = 0; i < 9; i++) {
-
             cells[i].setText("");
             cells[i].setEnabled(true);
             cells[i].setTextColor(Color.WHITE);
