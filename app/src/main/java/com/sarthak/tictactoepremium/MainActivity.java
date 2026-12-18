@@ -13,7 +13,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.sarthak.tictactoepremium.screens.ProfileActivity;
 import com.sarthak.tictactoepremium.screens.GameActivity;
+import com.sarthak.tictactoepremium.screens.AISetupActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -47,18 +49,25 @@ public class MainActivity extends AppCompatActivity {
         Button btnAI = findViewById(R.id.btnAI);
         Button btnOnline = findViewById(R.id.btnOnline);
 
+        View tvProfile = findViewById(R.id.tvProfile);
+
+        tvProfile.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
+            startActivity(intent);
+        });
         // Open offline TicTacToe game
         btnOffline.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, GameActivity.class);
             startActivity(intent);
         });
 
-        btnAI.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "AI mode selected!",
-                        Toast.LENGTH_SHORT).show()
-        );
+        // Open AI difficulty selection screen
+        btnAI.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AISetupActivity.class);
+            startActivity(intent);
+        });
 
+        // Online multiplayer
         btnOnline.setOnClickListener(v ->
                 Toast.makeText(this,
                         "Online multiplayer coming soon!",

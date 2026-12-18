@@ -16,3 +16,8 @@ local.properties
 # Android Studio
 /.idea/
 /app/build/
+
+# Backend environment secrets
+Backend/.env
+Backend/.env.*
+!Backend/.env.example
