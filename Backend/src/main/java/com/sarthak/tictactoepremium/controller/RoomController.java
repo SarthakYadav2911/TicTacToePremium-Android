@@ -1,0 +1,37 @@
+
+package com.sarthak.tictactoepremium.controller;
+
+import com.sarthak.tictactoepremium.dto.JoinRoomRequest;
+import com.sarthak.tictactoepremium.entity.GameRoom;
+import com.sarthak.tictactoepremium.service.RoomService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/rooms")
+public class RoomController {
+
+    private final RoomService roomService;
+
+    public RoomController(RoomService roomService) {
+        this.roomService = roomService;
+    }
+
+    @PostMapping("/create")
+    @ResponseStatus(HttpStatus.CREATED)
+    public GameRoom createRoom() {
+        return roomService.createRoom();
+    }
+
+    @PostMapping("/join")
+    public GameRoom joinRoom(@Valid @RequestBody JoinRoomRequest request) {
+
+        return roomService.joinRoom(
+                request.getRoomCode(),
+                request.getPlayerId()
+        );
+    }
+}
