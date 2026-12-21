@@ -16,7 +16,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.sarthak.tictactoepremium.screens.ProfileActivity;
 import com.sarthak.tictactoepremium.screens.GameActivity;
 import com.sarthak.tictactoepremium.screens.AISetupActivity;
-
+import com.sarthak.tictactoepremium.screens.OnlineSetupActivity;
 public class MainActivity extends AppCompatActivity {
 
     @Override
@@ -67,11 +67,11 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Online multiplayer
-        btnOnline.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "Online multiplayer coming soon!",
-                        Toast.LENGTH_SHORT).show()
-        );
+
+        // Open Online Multiplayer setup screen
+        btnOnline.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, OnlineSetupActivity.class);
+            startActivity(intent);
+        });
     }
 }

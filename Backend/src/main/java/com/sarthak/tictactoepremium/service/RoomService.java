@@ -17,7 +17,7 @@ public class RoomService {
         this.roomRepository = roomRepository;
     }
 
-    public GameRoom createRoom() {
+    public GameRoom createRoom(String playerId) {
 
         String roomCode;
 
@@ -26,6 +26,9 @@ public class RoomService {
         } while (roomRepository.existsByRoomCode(roomCode));
 
         GameRoom room = new GameRoom(roomCode);
+
+        // Register the room creator as Player 1
+        room.addPlayer(playerId);
 
         return roomRepository.save(room);
     }
@@ -66,3 +69,4 @@ public class RoomService {
         return code.toString();
     }
 }
+

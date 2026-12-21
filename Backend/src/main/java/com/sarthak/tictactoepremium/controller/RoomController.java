@@ -1,6 +1,7 @@
 
 package com.sarthak.tictactoepremium.controller;
 
+import com.sarthak.tictactoepremium.dto.CreateRoomRequest;
 import com.sarthak.tictactoepremium.dto.JoinRoomRequest;
 import com.sarthak.tictactoepremium.entity.GameRoom;
 import com.sarthak.tictactoepremium.service.RoomService;
@@ -22,13 +23,12 @@ public class RoomController {
 
     @PostMapping("/create")
     @ResponseStatus(HttpStatus.CREATED)
-    public GameRoom createRoom() {
-        return roomService.createRoom();
+    public GameRoom createRoom(@Valid @RequestBody CreateRoomRequest request) {
+        return roomService.createRoom(request.getPlayerId());
     }
 
     @PostMapping("/join")
     public GameRoom joinRoom(@Valid @RequestBody JoinRoomRequest request) {
-
         return roomService.joinRoom(
                 request.getRoomCode(),
                 request.getPlayerId()

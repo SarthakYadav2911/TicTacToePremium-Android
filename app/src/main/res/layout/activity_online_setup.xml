@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#10131F"
+        android:padding="24dp">
+
+    <TextView
+            android:id="@+id/tvOnlineTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ONLINE MULTIPLAYER"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:layout_marginTop="65dp"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+    <TextView
+            android:id="@+id/tvOnlineSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Challenge your friends anywhere."
+            android:textColor="#AAB1C5"
+            android:textSize="14sp"
+            android:layout_marginTop="12dp"
+            app:layout_constraintTop_toBottomOf="@id/tvOnlineTitle"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+    <Button
+            android:id="@+id/btnCreateRoom"
+            android:layout_width="0dp"
+            android:layout_height="65dp"
+            android:text="CREATE ROOM"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:backgroundTint="#695CFF"
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="65dp"
+            app:layout_constraintTop_toBottomOf="@id/tvOnlineSubtitle"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+    <Button
+            android:id="@+id/btnJoinRoom"
+            android:layout_width="0dp"
+            android:layout_height="65dp"
+            android:text="JOIN ROOM"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:backgroundTint="#252B40"
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="20dp"
+            app:layout_constraintTop_toBottomOf="@id/btnCreateRoom"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+    <Button
+            android:id="@+id/btnBack"
+            android:layout_width="0dp"
+            android:layout_height="55dp"
+            android:text="BACK"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#34394B"
+            android:layout_marginTop="35dp"
+            app:layout_constraintTop_toBottomOf="@id/btnJoinRoom"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
