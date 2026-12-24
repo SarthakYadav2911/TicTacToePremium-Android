@@ -21,12 +21,16 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+
 import java.util.concurrent.TimeUnit;
 
 public class OnlineGameActivity extends AppCompatActivity {
 
     private Button[] cells = new Button[9];
     private TextView tvTurn;
+    private Button btnRestart;
 
     private String roomCode;
     private String playerId;
@@ -44,6 +48,7 @@ public class OnlineGameActivity extends AppCompatActivity {
 
     private volatile boolean connected = false;
     private boolean gameOver = false;
+    private boolean rematchRequestInProgress = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,23 +79,30 @@ public class OnlineGameActivity extends AppCompatActivity {
             final int position = i;
 
             cells[i] = findViewById(ids[i]);
-
             board[i] = '-';
+
+            cells[i].setEnabled(false);
 
             cells[i].setOnClickListener(
                     v -> makeMove(position)
             );
         }
 
-        Button btnRestart = findViewById(R.id.btnRestart);
+        btnRestart = findViewById(R.id.btnRestart);
 
         btnRestart.setText("BACK TO HOME");
 
-        btnRestart.setOnClickListener(v -> finish());
+        btnRestart.setOnClickListener(v -> {
+
+            if (gameOver) {
+                acceptRematch();
+            } else {
+                finish();
+            }
+        });
 
         tvTurn.setText("Connecting to room " + roomCode);
 
-        // Load initial room data from the REST response.
         String roomData =
                 getIntent().getStringExtra("ROOM_DATA");
 
@@ -143,7 +155,6 @@ public class OnlineGameActivity extends AppCompatActivity {
                     @Override
                     public void onMessage(WebSocket socket, String message) {
 
-                        // Server accepted the STOMP connection.
                         if (message.startsWith("CONNECTED")) {
 
                             connected = true;
@@ -160,13 +171,13 @@ public class OnlineGameActivity extends AppCompatActivity {
                             mainHandler.post(() -> {
 
                                 if (!gameOver) {
-                                    tvTurn.setText("Connected to room " + roomCode);
+                                    tvTurn.setText(
+                                            "Connected to room " + roomCode
+                                    );
                                 }
                             });
-
                         }
 
-                        // Server sent an updated game state.
                         else if (message.startsWith("MESSAGE")) {
 
                             int bodyStart = message.indexOf("\n\n");
@@ -276,6 +287,78 @@ public class OnlineGameActivity extends AppCompatActivity {
         webSocket.send(sendFrame);
     }
 
+    // Player accepts a rematch.
+    private void acceptRematch() {
+
+        if (rematchRequestInProgress) {
+            return;
+        }
+
+        rematchRequestInProgress = true;
+        btnRestart.setEnabled(false);
+        btnRestart.setText("PLEASE WAIT...");
+
+        ApiClient.getRoomApi()
+                .acceptRematch(roomCode, playerId)
+                .enqueue(new Callback<RoomResponse>() {
+
+                    @Override
+                    public void onResponse(
+                            Call<RoomResponse> call,
+                            retrofit2.Response<RoomResponse> response) {
+
+                        rematchRequestInProgress = false;
+
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+
+                        if (response.isSuccessful() && response.body() != null) {
+
+                            updateGame(response.body());
+
+                            Toast.makeText(
+                                    OnlineGameActivity.this,
+                                    "Rematch request sent!",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                        } else {
+
+                            btnRestart.setEnabled(true);
+                            btnRestart.setText("PLAY AGAIN");
+
+                            Toast.makeText(
+                                    OnlineGameActivity.this,
+                                    "Unable to accept rematch",
+                                    Toast.LENGTH_LONG
+                            ).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(
+                            Call<RoomResponse> call,
+                            Throwable t) {
+
+                        rematchRequestInProgress = false;
+
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+
+                        btnRestart.setEnabled(true);
+                        btnRestart.setText("PLAY AGAIN");
+
+                        Toast.makeText(
+                                OnlineGameActivity.this,
+                                "Connection error: " + t.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
+    }
+
     // Update the board using the server's response.
     private void updateGame(RoomResponse room) {
 
@@ -341,7 +424,40 @@ public class OnlineGameActivity extends AppCompatActivity {
                 tvTurn.setText("YOU LOST!");
             }
 
+            boolean iAccepted;
+            boolean opponentAccepted;
+
+            if (playerId.equals(player1)) {
+
+                iAccepted = room.isPlayer1RematchAccepted();
+                opponentAccepted = room.isPlayer2RematchAccepted();
+
+            } else {
+
+                iAccepted = room.isPlayer2RematchAccepted();
+                opponentAccepted = room.isPlayer1RematchAccepted();
+            }
+
+            if (iAccepted) {
+
+                btnRestart.setText("WAITING FOR OPPONENT...");
+                btnRestart.setEnabled(false);
+
+                tvTurn.append("\nWaiting for opponent to accept...");
+
+            } else {
+
+                btnRestart.setText("PLAY AGAIN");
+                btnRestart.setEnabled(!rematchRequestInProgress);
+
+                if (opponentAccepted) {
+                    tvTurn.append("\nOpponent wants a rematch!");
+                }
+            }
+
         } else if ("WAITING".equals(status)) {
+
+            gameOver = false;
 
             for (Button cell : cells) {
                 cell.setEnabled(false);
@@ -349,19 +465,24 @@ public class OnlineGameActivity extends AppCompatActivity {
 
             tvTurn.setText("WAITING FOR OPPONENT...");
 
+            btnRestart.setText("BACK TO HOME");
+            btnRestart.setEnabled(true);
+
         } else if ("PLAYING".equals(status)) {
 
-            boolean myTurn =
-                    playerId.equals(room.getCurrentTurn());
+            gameOver = false;
+            rematchRequestInProgress = false;
 
             for (int i = 0; i < 9; i++) {
 
                 cells[i].setEnabled(
-                        myTurn && board[i] == '-'
+                        connected &&
+                                playerId.equals(room.getCurrentTurn()) &&
+                                board[i] == '-'
                 );
             }
 
-            if (myTurn) {
+            if (playerId.equals(room.getCurrentTurn())) {
 
                 tvTurn.setText("YOUR TURN (" + mySymbol + ")");
 
@@ -369,6 +490,9 @@ public class OnlineGameActivity extends AppCompatActivity {
 
                 tvTurn.setText("OPPONENT'S TURN");
             }
+
+            btnRestart.setText("BACK TO HOME");
+            btnRestart.setEnabled(true);
         }
     }
 

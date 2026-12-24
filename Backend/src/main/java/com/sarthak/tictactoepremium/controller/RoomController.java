@@ -34,4 +34,12 @@ public class RoomController {
                 request.getPlayerId()
         );
     }
+
+    @PostMapping("/{roomCode}/rematch")
+    public GameRoom acceptRematch(
+            @PathVariable String roomCode,
+            @RequestParam String playerId) {
+
+        return roomService.acceptRematch(roomCode, playerId);
+    }
 }

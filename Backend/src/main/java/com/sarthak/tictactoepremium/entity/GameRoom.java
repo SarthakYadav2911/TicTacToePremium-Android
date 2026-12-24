@@ -29,15 +29,19 @@ public class GameRoom {
     private LocalDateTime createdAt;
 
     private String player1;
-
     private String player2;
 
     @Column(nullable = false, length = 9)
     private String boardState = "---------";
 
     private String currentTurn;
-
     private String winner;
+
+    @Column(nullable = false)
+    private boolean player1RematchAccepted = false;
+
+    @Column(nullable = false)
+    private boolean player2RematchAccepted = false;
 
     protected GameRoom() {
     }
@@ -49,7 +53,6 @@ public class GameRoom {
     }
 
     public void addPlayer(String playerId) {
-
         if (player1 == null) {
             player1 = playerId;
             currentTurn = playerId;
@@ -58,43 +61,6 @@ public class GameRoom {
             status = RoomStatus.PLAYING;
         }
     }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getRoomCode() {
-        return roomCode;
-    }
-
-    public RoomStatus getStatus() {
-        return status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public String getPlayer1() {
-        return player1;
-    }
-
-    public String getPlayer2() {
-        return player2;
-    }
-
-    public String getBoardState() {
-        return boardState;
-    }
-
-    public String getCurrentTurn() {
-        return currentTurn;
-    }
-
-    public String getWinner() {
-        return winner;
-    }
-
 
     public void makeMove(String playerId, int position) {
 
@@ -139,6 +105,35 @@ public class GameRoom {
         currentTurn = playerId.equals(player1) ? player2 : player1;
     }
 
+    public void acceptRematch(String playerId) {
+
+        if (status != RoomStatus.COMPLETED) {
+            throw new RuntimeException("Current game is not completed");
+        }
+
+        if (playerId.equals(player1)) {
+            player1RematchAccepted = true;
+        } else if (playerId.equals(player2)) {
+            player2RematchAccepted = true;
+        } else {
+            throw new RuntimeException("Player does not belong to this room");
+        }
+
+        if (player1RematchAccepted && player2RematchAccepted) {
+            resetGame();
+        }
+    }
+
+    private void resetGame() {
+        boardState = "---------";
+        currentTurn = player1;
+        winner = null;
+        status = RoomStatus.PLAYING;
+
+        player1RematchAccepted = false;
+        player2RematchAccepted = false;
+    }
+
     private boolean checkWinner(char mark) {
 
         int[][] winningCombinations = {
@@ -153,11 +148,9 @@ public class GameRoom {
         };
 
         for (int[] combination : winningCombinations) {
-
             if (boardState.charAt(combination[0]) == mark &&
                     boardState.charAt(combination[1]) == mark &&
                     boardState.charAt(combination[2]) == mark) {
-
                 return true;
             }
         }
@@ -165,4 +158,47 @@ public class GameRoom {
         return false;
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public String getRoomCode() {
+        return roomCode;
+    }
+
+    public RoomStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getPlayer1() {
+        return player1;
+    }
+
+    public String getPlayer2() {
+        return player2;
+    }
+
+    public String getBoardState() {
+        return boardState;
+    }
+
+    public String getCurrentTurn() {
+        return currentTurn;
+    }
+
+    public String getWinner() {
+        return winner;
+    }
+
+    public boolean isPlayer1RematchAccepted() {
+        return player1RematchAccepted;
+    }
+
+    public boolean isPlayer2RematchAccepted() {
+        return player2RematchAccepted;
+    }
 }

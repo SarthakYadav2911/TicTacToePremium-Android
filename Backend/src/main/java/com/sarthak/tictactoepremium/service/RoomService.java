@@ -34,7 +34,6 @@ public class RoomService {
         } while (roomRepository.existsByRoomCode(roomCode));
 
         GameRoom room = new GameRoom(roomCode);
-
         room.addPlayer(playerId);
 
         return roomRepository.save(room);
@@ -51,12 +50,8 @@ public class RoomService {
                     "Room is already full or game has started");
         }
 
-        if (playerId.equals(room.getPlayer1())) {
-            throw new RuntimeException(
-                    "You have already joined this room");
-        }
-
-        if (playerId.equals(room.getPlayer2())) {
+        if (playerId.equals(room.getPlayer1()) ||
+                playerId.equals(room.getPlayer2())) {
             throw new RuntimeException(
                     "You have already joined this room");
         }
@@ -65,7 +60,24 @@ public class RoomService {
 
         GameRoom updatedRoom = roomRepository.save(room);
 
-        // Notify both players that the second player has joined.
+        messagingTemplate.convertAndSend(
+                "/topic/rooms/" + roomCode,
+                updatedRoom
+        );
+
+        return updatedRoom;
+    }
+
+    public GameRoom acceptRematch(String roomCode, String playerId) {
+
+        GameRoom room = roomRepository.findByRoomCode(roomCode)
+                .orElseThrow(() ->
+                        new RuntimeException("Room not found"));
+
+        room.acceptRematch(playerId);
+
+        GameRoom updatedRoom = roomRepository.save(room);
+
         messagingTemplate.convertAndSend(
                 "/topic/rooms/" + roomCode,
                 updatedRoom
