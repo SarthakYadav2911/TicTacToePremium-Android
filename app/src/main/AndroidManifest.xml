@@ -20,6 +20,9 @@
             android:name=".screens.GameActivity"
             android:exported="false" />
         <activity
+                android:name=".screens.OnlineGameActivity"
+                android:exported="false" />
+        <activity
             android:name=".screens.AISetupActivity"
             android:exported="false" />
         <activity

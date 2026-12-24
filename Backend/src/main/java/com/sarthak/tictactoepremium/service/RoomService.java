@@ -3,6 +3,8 @@ package com.sarthak.tictactoepremium.service;
 
 import com.sarthak.tictactoepremium.entity.GameRoom;
 import com.sarthak.tictactoepremium.repository.GameRoomRepository;
+
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Random;
@@ -11,10 +13,16 @@ import java.util.Random;
 public class RoomService {
 
     private final GameRoomRepository roomRepository;
+    private final SimpMessagingTemplate messagingTemplate;
+
     private final Random random = new Random();
 
-    public RoomService(GameRoomRepository roomRepository) {
+    public RoomService(
+            GameRoomRepository roomRepository,
+            SimpMessagingTemplate messagingTemplate) {
+
         this.roomRepository = roomRepository;
+        this.messagingTemplate = messagingTemplate;
     }
 
     public GameRoom createRoom(String playerId) {
@@ -27,7 +35,6 @@ public class RoomService {
 
         GameRoom room = new GameRoom(roomCode);
 
-        // Register the room creator as Player 1
         room.addPlayer(playerId);
 
         return roomRepository.save(room);
@@ -36,23 +43,35 @@ public class RoomService {
     public GameRoom joinRoom(String roomCode, String playerId) {
 
         GameRoom room = roomRepository.findByRoomCode(roomCode)
-                .orElseThrow(() -> new RuntimeException("Room not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Room not found"));
 
         if (room.getStatus() != GameRoom.RoomStatus.WAITING) {
-            throw new RuntimeException("Room is already full or game has started");
+            throw new RuntimeException(
+                    "Room is already full or game has started");
         }
 
         if (playerId.equals(room.getPlayer1())) {
-            throw new RuntimeException("You have already joined this room");
+            throw new RuntimeException(
+                    "You have already joined this room");
         }
 
         if (playerId.equals(room.getPlayer2())) {
-            throw new RuntimeException("You have already joined this room");
+            throw new RuntimeException(
+                    "You have already joined this room");
         }
 
         room.addPlayer(playerId);
 
-        return roomRepository.save(room);
+        GameRoom updatedRoom = roomRepository.save(room);
+
+        // Notify both players that the second player has joined.
+        messagingTemplate.convertAndSend(
+                "/topic/rooms/" + roomCode,
+                updatedRoom
+        );
+
+        return updatedRoom;
     }
 
     private String generateRoomCode() {
@@ -69,4 +88,3 @@ public class RoomService {
         return code.toString();
     }
 }
-

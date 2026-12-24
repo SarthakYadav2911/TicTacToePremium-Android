@@ -1,11 +1,14 @@
 
 package com.sarthak.tictactoepremium.screens;
 
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
-import android.text.InputType;
+import com.google.gson.Gson;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -13,8 +16,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.sarthak.tictactoepremium.R;
 import com.sarthak.tictactoepremium.api.ApiClient;
 import com.sarthak.tictactoepremium.api.RoomApi;
-import com.sarthak.tictactoepremium.models.RoomResponse;
+import com.sarthak.tictactoepremium.models.CreateRoomRequest;
 import com.sarthak.tictactoepremium.models.JoinRoomRequest;
+import com.sarthak.tictactoepremium.models.RoomResponse;
+
+import java.util.UUID;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -27,6 +33,7 @@ public class OnlineSetupActivity extends AppCompatActivity {
     private Button btnBack;
 
     private RoomApi roomApi;
+    private String playerId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,19 +46,47 @@ public class OnlineSetupActivity extends AppCompatActivity {
 
         roomApi = ApiClient.getRoomApi();
 
+        SharedPreferences preferences =
+                getSharedPreferences("TicTacToePremium", MODE_PRIVATE);
+
+        playerId = preferences.getString("playerId", null);
+
+        if (playerId == null) {
+            playerId = "PLAYER_" + UUID.randomUUID();
+            preferences.edit().putString("playerId", playerId).apply();
+        }
+
         btnCreateRoom.setOnClickListener(v -> createRoom());
-
         btnJoinRoom.setOnClickListener(v -> showJoinRoomDialog());
-
         btnBack.setOnClickListener(v -> finish());
     }
+
+
+    private void openOnlineGame(RoomResponse room) {
+
+        Intent intent = new Intent(
+                OnlineSetupActivity.this,
+                OnlineGameActivity.class
+        );
+
+        intent.putExtra("ROOM_CODE", room.getRoomCode());
+        intent.putExtra("PLAYER_ID", playerId);
+
+        // Pass the initial room state to the game screen.
+        intent.putExtra("ROOM_DATA", new Gson().toJson(room));
+
+        startActivity(intent);
+    }
+
 
     private void createRoom() {
 
         btnCreateRoom.setEnabled(false);
         btnCreateRoom.setText("CREATING ROOM...");
 
-        roomApi.createRoom().enqueue(new Callback<RoomResponse>() {
+        CreateRoomRequest request = new CreateRoomRequest(playerId);
+
+        roomApi.createRoom(request).enqueue(new Callback<RoomResponse>() {
 
             @Override
             public void onResponse(
@@ -63,14 +98,15 @@ public class OnlineSetupActivity extends AppCompatActivity {
 
                 if (response.isSuccessful() && response.body() != null) {
 
-                    String roomCode = response.body().getRoomCode();
+                    RoomResponse room = response.body();
 
                     new AlertDialog.Builder(OnlineSetupActivity.this)
                             .setTitle("ROOM CREATED!")
                             .setMessage("Share this code with your friend:\n\n"
-                                    + roomCode)
-                            .setPositiveButton("GREAT", (dialog, which) ->
-                                    dialog.dismiss())
+                                    + room.getRoomCode())
+                            .setPositiveButton("START WAITING", (dialog, which) ->
+                                    openOnlineGame(room))
+                            .setNegativeButton("CANCEL", null)
                             .show();
 
                 } else {
@@ -129,8 +165,6 @@ public class OnlineSetupActivity extends AppCompatActivity {
 
     private void joinRoom(String roomCode) {
 
-        String playerId = "PLAYER_" + System.currentTimeMillis();
-
         btnJoinRoom.setEnabled(false);
         btnJoinRoom.setText("JOINING...");
 
@@ -149,15 +183,9 @@ public class OnlineSetupActivity extends AppCompatActivity {
 
                 if (response.isSuccessful() && response.body() != null) {
 
-                    new AlertDialog.Builder(OnlineSetupActivity.this)
-                            .setTitle("ROOM JOINED!")
-                            .setMessage("Room Code: " + roomCode
-                                    + "\nYou have joined successfully!")
-                            .setPositiveButton("OK", null)
-                            .show();
+                    openOnlineGame(response.body());
 
                 } else {
-
                     Toast.makeText(OnlineSetupActivity.this,
                             "Unable to join room. Check the code or room status.",
                             Toast.LENGTH_LONG).show();
