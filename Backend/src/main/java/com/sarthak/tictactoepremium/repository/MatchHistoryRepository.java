@@ -12,4 +12,6 @@ public interface MatchHistoryRepository
             String player1,
             String player2
     );
+
+    boolean existsByRoomCode(String roomCode);
 }

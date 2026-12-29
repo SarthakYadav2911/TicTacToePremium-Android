@@ -1,4 +1,3 @@
-
 package com.sarthak.tictactoepremium.api;
 
 import retrofit2.Retrofit;
@@ -6,7 +5,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    private static final String BASE_URL = "http://192.168.29.20:8080/";
+    private static final String BASE_URL = "http://10.171.200.63:8080/";
 
     private static Retrofit retrofit;
 

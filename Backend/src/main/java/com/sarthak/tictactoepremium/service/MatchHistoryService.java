@@ -24,6 +24,10 @@ public class MatchHistoryService {
             return;
         }
 
+        if (historyRepository.existsByRoomCode(room.getRoomCode())) {
+            return;
+        }
+
         MatchHistory history = new MatchHistory(
                 room.getRoomCode(),
                 room.getPlayer1(),

@@ -1,4 +1,3 @@
-
 package com.sarthak.tictactoepremium.screens;
 
 import android.os.Bundle;
@@ -40,6 +39,9 @@ public class OnlineGameActivity extends AppCompatActivity {
 
     private WebSocket webSocket;
     private OkHttpClient client;
+
+    // Stores the latest room state received from the server.
+    private RoomResponse latestRoom;
 
     private final Gson gson = new Gson();
 
@@ -168,9 +170,12 @@ public class OnlineGameActivity extends AppCompatActivity {
 
                             socket.send(subscribeFrame);
 
+                            // Refresh the board after WebSocket connection.
                             mainHandler.post(() -> {
 
-                                if (!gameOver) {
+                                if (latestRoom != null) {
+                                    updateGame(latestRoom);
+                                } else {
                                     tvTurn.setText(
                                             "Connected to room " + roomCode
                                     );
@@ -366,19 +371,17 @@ public class OnlineGameActivity extends AppCompatActivity {
             return;
         }
 
+        // Always remember the latest server state.
+        latestRoom = room;
+
         String player1 = room.getPlayer1();
         String player2 = room.getPlayer2();
 
         if (playerId.equals(player1)) {
-
             mySymbol = 'X';
-
         } else if (playerId.equals(player2)) {
-
             mySymbol = 'O';
-
         } else {
-
             tvTurn.setText("You are not a player in this room");
             return;
         }
@@ -386,11 +389,8 @@ public class OnlineGameActivity extends AppCompatActivity {
         String boardState = room.getBoardState();
 
         if (boardState != null && boardState.length() == 9) {
-
             for (int i = 0; i < 9; i++) {
-
                 board[i] = boardState.charAt(i);
-
                 cells[i].setText(
                         board[i] == '-'
                                 ? ""
@@ -412,15 +412,10 @@ public class OnlineGameActivity extends AppCompatActivity {
             String winner = room.getWinner();
 
             if ("DRAW".equals(winner)) {
-
                 tvTurn.setText("GAME DRAW!");
-
             } else if (playerId.equals(winner)) {
-
                 tvTurn.setText("YOU WON!");
-
             } else {
-
                 tvTurn.setText("YOU LOST!");
             }
 
@@ -428,25 +423,18 @@ public class OnlineGameActivity extends AppCompatActivity {
             boolean opponentAccepted;
 
             if (playerId.equals(player1)) {
-
                 iAccepted = room.isPlayer1RematchAccepted();
                 opponentAccepted = room.isPlayer2RematchAccepted();
-
             } else {
-
                 iAccepted = room.isPlayer2RematchAccepted();
                 opponentAccepted = room.isPlayer1RematchAccepted();
             }
 
             if (iAccepted) {
-
                 btnRestart.setText("WAITING FOR OPPONENT...");
                 btnRestart.setEnabled(false);
-
                 tvTurn.append("\nWaiting for opponent to accept...");
-
             } else {
-
                 btnRestart.setText("PLAY AGAIN");
                 btnRestart.setEnabled(!rematchRequestInProgress);
 
@@ -474,7 +462,6 @@ public class OnlineGameActivity extends AppCompatActivity {
             rematchRequestInProgress = false;
 
             for (int i = 0; i < 9; i++) {
-
                 cells[i].setEnabled(
                         connected &&
                                 playerId.equals(room.getCurrentTurn()) &&
@@ -483,11 +470,8 @@ public class OnlineGameActivity extends AppCompatActivity {
             }
 
             if (playerId.equals(room.getCurrentTurn())) {
-
                 tvTurn.setText("YOUR TURN (" + mySymbol + ")");
-
             } else {
-
                 tvTurn.setText("OPPONENT'S TURN");
             }
 
