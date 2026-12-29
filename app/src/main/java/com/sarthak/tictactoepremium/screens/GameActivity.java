@@ -1,4 +1,3 @@
-
 package com.sarthak.tictactoepremium.screens;
 
 import android.graphics.Color;
@@ -358,7 +357,7 @@ public class GameActivity extends AppCompatActivity {
         return true;
     }
 
-    // Save combined and mode-specific statistics.
+    // Save statistics and XP.
     private void recordGameResult(String result) {
 
         if (resultRecorded) {
@@ -375,9 +374,25 @@ public class GameActivity extends AppCompatActivity {
         int total = preferences.getInt(result, 0);
         int modeTotal = preferences.getInt(modePrefix + result, 0);
 
+        // Calculate XP reward.
+        int xpReward;
+
+        if (result.equals("wins")) {
+            xpReward = 50;
+        } else if (result.equals("draws")) {
+            xpReward = 30;
+        } else {
+            xpReward = 20;
+        }
+
+        // Read existing XP.
+        int currentXP = preferences.getInt("total_xp", 0);
+
+        // Save everything together.
         preferences.edit()
                 .putInt(result, total + 1)
                 .putInt(modePrefix + result, modeTotal + 1)
+                .putInt("total_xp", currentXP + xpReward)
                 .apply();
     }
 
@@ -395,9 +410,9 @@ public class GameActivity extends AppCompatActivity {
         if (gameMode.equals("AI")) {
 
             if (winner == 'X') {
-                tvTurn.setText("YOU WIN!");
+                tvTurn.setText("YOU WIN! +50 XP");
             } else {
-                tvTurn.setText("AI WINS!");
+                tvTurn.setText("AI WINS! +20 XP");
             }
 
         } else {
@@ -414,7 +429,7 @@ public class GameActivity extends AppCompatActivity {
 
         recordGameResult("draws");
 
-        tvTurn.setText("IT'S A DRAW!");
+        tvTurn.setText("IT'S A DRAW! +30 XP");
 
         disableAllCells();
     }

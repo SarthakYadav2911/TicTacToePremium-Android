@@ -4,10 +4,12 @@ public class JoinRoomRequest {
 
     private String roomCode;
     private String playerId;
+    private String playerName;
 
-    public JoinRoomRequest(String roomCode, String playerId) {
+    public JoinRoomRequest(String roomCode, String playerId, String playerName) {
         this.roomCode = roomCode;
         this.playerId = playerId;
+        this.playerName = playerName;
     }
 
     public String getRoomCode() {
@@ -16,5 +18,9 @@ public class JoinRoomRequest {
 
     public String getPlayerId() {
         return playerId;
+    }
+
+    public String getPlayerName() {
+        return playerName;
     }
 }

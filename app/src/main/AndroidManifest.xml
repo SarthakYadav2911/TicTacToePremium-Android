@@ -31,6 +31,10 @@
         <activity
                 android:name=".screens.ProfileActivity"
                 android:exported="false"/>
+        <activity
+            android:name=".screens.MatchHistoryActivity"
+            android:exported="false" />
+
         <!-- Main Home Screen -->
         <activity
             android:name=".MainActivity"

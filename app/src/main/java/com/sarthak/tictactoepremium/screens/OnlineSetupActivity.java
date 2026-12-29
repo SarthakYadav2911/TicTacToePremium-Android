@@ -1,4 +1,3 @@
-
 package com.sarthak.tictactoepremium.screens;
 
 import android.content.Intent;
@@ -8,6 +7,7 @@ import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+
 import com.google.gson.Gson;
 
 import androidx.appcompat.app.AlertDialog;
@@ -32,8 +32,13 @@ public class OnlineSetupActivity extends AppCompatActivity {
     private Button btnJoinRoom;
     private Button btnBack;
 
+    private EditText etPlayerName;
+
     private RoomApi roomApi;
     private String playerId;
+    private String playerName;
+
+    private SharedPreferences preferences;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,11 +48,13 @@ public class OnlineSetupActivity extends AppCompatActivity {
         btnCreateRoom = findViewById(R.id.btnCreateRoom);
         btnJoinRoom = findViewById(R.id.btnJoinRoom);
         btnBack = findViewById(R.id.btnBack);
+        etPlayerName = findViewById(R.id.etPlayerName);
 
         roomApi = ApiClient.getRoomApi();
 
-        SharedPreferences preferences =
-                getSharedPreferences("TicTacToePremium", MODE_PRIVATE);
+        preferences = getSharedPreferences(
+                "TicTacToePremium", MODE_PRIVATE
+        );
 
         playerId = preferences.getString("playerId", null);
 
@@ -56,11 +63,46 @@ public class OnlineSetupActivity extends AppCompatActivity {
             preferences.edit().putString("playerId", playerId).apply();
         }
 
-        btnCreateRoom.setOnClickListener(v -> createRoom());
-        btnJoinRoom.setOnClickListener(v -> showJoinRoomDialog());
+        playerName = preferences.getString("playerName", "");
+        etPlayerName.setText(playerName);
+
+        btnCreateRoom.setOnClickListener(v -> {
+            if (savePlayerName()) {
+                createRoom();
+            }
+        });
+
+        btnJoinRoom.setOnClickListener(v -> {
+            if (savePlayerName()) {
+                showJoinRoomDialog();
+            }
+        });
+
         btnBack.setOnClickListener(v -> finish());
     }
 
+    private boolean savePlayerName() {
+
+        playerName = etPlayerName.getText().toString().trim();
+
+        if (playerName.isEmpty()) {
+            etPlayerName.setError("Please enter your name");
+            etPlayerName.requestFocus();
+            return false;
+        }
+
+        if (playerName.length() < 2) {
+            etPlayerName.setError("Name must contain at least 2 characters");
+            etPlayerName.requestFocus();
+            return false;
+        }
+
+        preferences.edit()
+                .putString("playerName", playerName)
+                .apply();
+
+        return true;
+    }
 
     private void openOnlineGame(RoomResponse room) {
 
@@ -71,20 +113,18 @@ public class OnlineSetupActivity extends AppCompatActivity {
 
         intent.putExtra("ROOM_CODE", room.getRoomCode());
         intent.putExtra("PLAYER_ID", playerId);
-
-        // Pass the initial room state to the game screen.
+        intent.putExtra("PLAYER_NAME", playerName);
         intent.putExtra("ROOM_DATA", new Gson().toJson(room));
 
         startActivity(intent);
     }
-
 
     private void createRoom() {
 
         btnCreateRoom.setEnabled(false);
         btnCreateRoom.setText("CREATING ROOM...");
 
-        CreateRoomRequest request = new CreateRoomRequest(playerId);
+        CreateRoomRequest request = new CreateRoomRequest(playerId, playerName);
 
         roomApi.createRoom(request).enqueue(new Callback<RoomResponse>() {
 
@@ -169,8 +209,7 @@ public class OnlineSetupActivity extends AppCompatActivity {
         btnJoinRoom.setText("JOINING...");
 
         JoinRoomRequest request =
-                new JoinRoomRequest(roomCode, playerId);
-
+                new JoinRoomRequest(roomCode, playerId, playerName);
         roomApi.joinRoom(request).enqueue(new Callback<RoomResponse>() {
 
             @Override
