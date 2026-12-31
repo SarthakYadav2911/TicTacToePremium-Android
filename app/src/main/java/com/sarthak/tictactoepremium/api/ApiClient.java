@@ -1,13 +1,36 @@
+
 package com.sarthak.tictactoepremium.api;
 
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    private static final String BASE_URL = "http://10.171.200.63:8080/";
+    private static final String BASE_URL =
+            "https://tictactoe-premium-backend.onrender.com/";
 
     private static Retrofit retrofit;
+
+    private static OkHttpClient okHttpClient;
+
+    private static OkHttpClient getOkHttpClient() {
+
+        if (okHttpClient == null) {
+
+            okHttpClient = new OkHttpClient.Builder()
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(120, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    .callTimeout(120, TimeUnit.SECONDS)
+                    .retryOnConnectionFailure(true)
+                    .build();
+        }
+
+        return okHttpClient;
+    }
 
     public static RoomApi getRoomApi() {
 
@@ -15,6 +38,7 @@ public class ApiClient {
 
             retrofit = new Retrofit.Builder()
                     .baseUrl(BASE_URL)
+                    .client(getOkHttpClient())
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
         }
@@ -24,7 +48,6 @@ public class ApiClient {
 
     public static String getWebSocketUrl() {
 
-        return BASE_URL.replace("http://", "ws://")
-                .replace("https://", "wss://") + "ws";
+        return BASE_URL.replace("https://", "wss://") + "ws";
     }
 }
